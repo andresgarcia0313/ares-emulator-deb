@@ -172,3 +172,42 @@ Asegurate de tener XWayland habilitado (default en KDE Plasma). ares usa GTK3 qu
 # Forzar backend X11 si hay problemas
 GDK_BACKEND=x11 ares
 ```
+
+### Lanzar ares desde una terminal sin acceso al display (SSH, scripts, cron)
+
+Si intentas ejecutar `ares` desde una terminal remota o un script que no hereda las variables de sesion grafica, veras errores como "Authorization required" o segfault. Necesitas exportar las variables del display activo:
+
+```bash
+# Encontrar las variables de tu sesion grafica activa
+cat /proc/$(pgrep -u $USER plasmashell | head -1)/environ 2>/dev/null | tr '\0' '\n' | grep -E "DISPLAY|XAUTHORITY|WAYLAND"
+
+# Ejemplo tipico en KDE Plasma con Wayland:
+export DISPLAY=:1
+export XAUTHORITY=/run/user/$(id -u)/xauth_XXXXXX  # el nombre exacto varia por sesion
+export WAYLAND_DISPLAY=wayland-0
+
+ares
+```
+
+Nota: el archivo `xauth_*` cambia con cada inicio de sesion. Siempre consultalo desde un proceso activo de tu escritorio.
+
+### Doble instalacion: compilado manual + .deb
+
+Si compilaste ares manualmente (se instala en `/usr/local/`) y luego instalas el `.deb` (se instala en `/usr/`), tendras dos binarios. El de `/usr/local/bin/ares` tiene prioridad en el PATH.
+
+Para limpiar la instalacion manual antes de usar el .deb:
+
+```bash
+sudo rm -f /usr/local/bin/ares /usr/local/bin/sourcery
+sudo rm -rf /usr/local/share/ares
+sudo rm -f /usr/local/share/applications/ares.desktop
+sudo rm -f /usr/local/share/icons/hicolor/256x256/apps/ares.png
+```
+
+Para verificar cual binario esta activo:
+
+```bash
+which ares
+# /usr/bin/ares = .deb
+# /usr/local/bin/ares = compilado manual
+```
